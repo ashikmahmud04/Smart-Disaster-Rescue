@@ -1,0 +1,4 @@
+backend/data/osm_nodes.csv
+backend/data/osm_edges.csv
+*.o
+*.obj
