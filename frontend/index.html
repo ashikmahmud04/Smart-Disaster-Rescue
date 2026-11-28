@@ -1,4 +1,132 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-</body></html>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>ResQ — Smart Disaster Rescue</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="brand"><span class="logo">R</span>
+            <div><b>ResQ</b><small>SMART DISASTER RESCUE · RAJSHAHI</small></div>
+        </div>
+        <div class="top-right"><span id="server-status" class="status">Connecting…</span><button id="admin-open"
+                class="btn">Admin Login</button></div>
+    </header>
+    <main class="layout">
+        <section class="map-card">
+            <div class="section-head">
+                <div><span class="eyebrow">REAL OPENSTREETMAP ROAD GRAPH</span>
+                    <h1>Rajshahi Rescue Map</h1>
+                    <p>Satellite imagery with real mapped road-network routing</p>
+                </div>
+                <div class="map-actions"><button id="start-mode" class="btn">Use Current Location</button><button
+                        id="end-mode" class="btn active">Set Destination</button><button id="zone-mode"
+                        class="btn">Report Disaster</button><button id="locate-btn" class="btn">My Location</button>
+                </div>
+            </div>
+            <div id="map"></div>
+            <div class="legend"><span><i class="dot start"></i>Start</span><span><i
+                        class="dot end"></i>Destination</span><span><i class="dot zone"></i>Verified Disaster
+                    Zone</span><span><i class="dot" style="background:#16b8a6"></i>Safe approach point</span><span><i
+                        class="line"></i>Safe road route</span><span><i class="line"
+                        style="border-top-style:dashed;border-top-color:#ff6478"></i>Off-road gap (straight line)</span>
+            </div>
+            <div class="map-help" id="map-help">Route start is always your current GPS location. Select a destination on
+                the map.</div>
+        </section>
+        <aside class="side">
+            <section class="card"><span class="eyebrow">DIJKSTRA ROUTING</span>
+                <h2>Route Planner</h2>
+                <div class="coordinate-row">
+                    <div><small>START · LIVE GPS</small><b id="start-label">Current location not loaded</b></div>
+                    <div><small>DESTINATION</small><b id="end-label">Not selected</b></div>
+                </div>
+                <button id="route-btn" class="btn primary full">Route from My Current Location</button>
+                <div id="route-result" class="result muted">Your current GPS location is the start. Select a destination
+                    on the map.</div>
+                <div id="algorithm-panel" class="algorithm hidden">
+                    <h3>Algorithm Visualization</h3>
+                    <div class="metrics">
+                        <div><small>Explored Nodes</small><b id="explored-count">0</b></div>
+                        <div><small>Visited Edges</small><b id="edge-count">0</b></div>
+                        <div><small>Path Nodes</small><b id="path-count">0</b></div>
+                    </div>
+                    <p id="algorithm-note">Dijkstra explores the lowest-distance node first.</p>
+                </div>
+            </section>
+            <section class="card"><span class="eyebrow">COMMUNITY REPORTS</span>
+                <h2>Submit Disaster Zone</h2>
+                <p class="hint">Select “Report Disaster”, click the map, then submit. The zone appears publicly only
+                    after admin approval.</p>
+                <form id="report-form" class="form hidden">
+                    <label>Location name<input id="zone-name" maxlength="120" required
+                            placeholder="Location name"></label>
+                    <label>Disaster type<select id="zone-type">
+                            <option>Flood</option>
+                            <option>Fire</option>
+                            <option>Cyclone</option>
+                            <option>Road Block</option>
+                            <option>Building Collapse</option>
+                            <option>Other</option>
+                        </select></label>
+                    <div class="two"><label>Radius (meters)<input id="zone-radius" type="number" min="50" max="50000"
+                                value="500" required></label><label>Severity<select id="zone-severity">
+                                <option value="1">1 - Low</option>
+                                <option value="2">2 - Moderate</option>
+                                <option value="3" selected>3 - High</option>
+                                <option value="4">4 - Critical</option>
+                                <option value="5">5 - Extreme</option>
+                            </select></label></div>
+                    <div class="two"><label>Latitude<input id="zone-lat" readonly
+                                required></label><label>Longitude<input id="zone-lng" readonly required></label></div>
+                    <label>Details (optional)<textarea id="zone-details" rows="2" maxlength="240"></textarea></label>
+                    <button class="btn primary full" type="submit">Submit for Admin Verification</button>
+                </form>
+                <div id="report-message" class="result muted">No location selected.</div>
+            </section>
+            <section class="card"><span class="eyebrow">APPROVED INCIDENTS</span>
+                <h2>Verified Disaster Zones</h2>
+                <div id="zone-list" class="zone-list">Loading…</div>
+            </section>
+            <section class="card graph-card"><span class="eyebrow">REAL OSM DATA</span>
+                <h2>Road Graph Status</h2>
+                <div class="metrics">
+                    <div><small>Nodes</small><b id="node-count">—</b></div>
+                    <div><small>Directed Edges</small><b id="road-count">—</b></div>
+                </div>
+                <p class="hint">Roads and distances are loaded from the included Rajshahi OSM PBF extract.</p>
+            </section>
+        </aside>
+    </main>
+    <div id="admin-modal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-head">
+                <div><span class="eyebrow">RESTRICTED ACCESS</span>
+                    <h2>Admin Verification</h2>
+                </div><button id="admin-close" class="close">×</button>
+            </div>
+            <form id="admin-login-form" class="form"><label>Username<input id="admin-username" value="admin"
+                        autocomplete="username" required></label><label>Password<input id="admin-password"
+                        type="password" autocomplete="current-password" required></label><button
+                    class="btn primary full">Sign In</button></form>
+            <div id="admin-console" class="hidden">
+                <div class="admin-bar"><b>Admin session active</b><button id="admin-logout" class="btn">Log out</button>
+                </div>
+                <h3>Pending submissions</h3>
+                <div id="pending-list" class="zone-list">No pending reports.</div>
+                <p class="hint">Admin can only approve/reject submissions and remove approved Disaster Zones.</p>
+            </div>
+            <p class="hint">Demo login: admin / Ashik2026!</p>
+        </div>
+    </div>
+    <div id="toast" class="toast"></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/script.js"></script>
+</body>
+
+</html>
